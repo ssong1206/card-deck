@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>별별 덱빌딩 - 오개념 몬스터를 물리쳐라!</title>
+<style>
+:root{
+  --bg1:#2a2d62; --bg2:#4b3f86; --cream:#fff8ec; --ink:#4a3b52; --pink:#ff9ec0; --mint:#8fe3c8; --gold:#ffd86b;
+  --t1:#ff8a7a; --t2:#ffb774; --t3:#ffe27a; --t4:#fff3bd; --t5:#f6f6ff; --t6:#9fd4ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg1);color:var(--ink);
+  font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none}
+body{background:linear-gradient(180deg,var(--bg1),var(--bg2))}
+#stars{position:fixed;inset:0;pointer-events:none;opacity:.7;
+  background-image:radial-gradient(2px 2px at 10% 20%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 30% 70%,#fff 50%,transparent 51%),
+  radial-gradient(1.5px 1.5px at 55% 15%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 75% 55%,#fff 50%,transparent 51%),
+  radial-gradient(1.5px 1.5px at 90% 25%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 20% 90%,#fff 50%,transparent 51%),
+  radial-gradient(2px 2px at 65% 88%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 45% 45%,#fff 50%,transparent 51%)}
+#app{position:relative;height:100%;display:flex;flex-direction:column;max-width:1100px;margin:0 auto;padding:8px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.btn{background:var(--pink);color:#fff;font-weight:800;font-size:18px;padding:12px 22px;border-radius:999px;
+  box-shadow:0 4px 0 #d9709a;min-height:48px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #d9709a}
+.btn.sub{background:#cdbfe8;box-shadow:0 4px 0 #9d8cc4;color:#3b2f57}
+.btn.mint{background:var(--mint);box-shadow:0 4px 0 #55b99c;color:#1d4a3d}
+.btn:disabled{opacity:.5}
+.panel{background:var(--cream);border-radius:20px;padding:14px 16px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;overflow:auto}
+h1{margin:0;font-size:clamp(30px,6vw,52px);text-shadow:0 3px 0 rgba(0,0,0,.25)}
+h2{margin:0}
+.tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;font-size:14px}
+
+/* battle */
+.top{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700;padding:2px 6px;font-size:14px;gap:8px}
+.enemyArea{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:12px;position:relative}
+.enemyBox{text-align:center;color:#fff;position:relative}
+.enemyBox svg{width:clamp(110px,22vh,190px);height:auto;transition:transform .15s}
+.hit svg{transform:translateX(8px) scale(.96)}
+.bubble{background:#fff;color:var(--ink);border-radius:16px;padding:8px 12px;font-size:15px;font-weight:700;position:relative;max-width:260px;display:inline-block;margin-bottom:6px}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+.bar{height:16px;background:rgba(0,0,0,.3);border-radius:999px;overflow:hidden;position:relative;min-width:150px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#ff8aa8,#ffb3c7);transition:width .25s}
+.bar.me>i{background:linear-gradient(90deg,#7ee0c0,#b6f2dd)}
+.bar span{position:absolute;inset:0;text-align:center;font-size:12px;line-height:16px;font-weight:800;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+.intent{display:inline-block;background:var(--gold);color:#5a3d00;border-radius:999px;padding:4px 12px;font-weight:800;margin:6px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.chip{background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+.chip.warn{background:#ff6f91}
+.log{color:#ffe9f1;font-size:14px;min-height:20px;text-align:center;padding:2px}
+.mid{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;padding:4px 6px;flex-wrap:wrap}
+.energy{display:flex;align-items:center;gap:6px;font-weight:800}
+.orb{width:30px;height:30px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px #fff6;display:inline-flex;align-items:center;justify-content:center;color:#6a4b00;font-weight:900}
+.orb.off{background:#7b739f;box-shadow:none;color:#b3acd2}
+.me{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hand{display:flex;justify-content:center;gap:clamp(4px,1vw,10px);padding:6px 0 4px}
+.card{width:clamp(96px,17vw,150px);min-height:clamp(150px,26vh,210px);background:var(--cream);border-radius:16px;padding:6px;position:relative;
+  display:flex;flex-direction:column;align-items:center;box-shadow:0 4px 0 rgba(0,0,0,.25);border:4px solid var(--c,#ddd);transition:transform .12s;text-align:center}
+.card:active{transform:translateY(-8px)}
+.card.no{opacity:.45}
+.card .cost{position:absolute;left:-8px;top:-10px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#6a4b00;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.card .nm{font-weight:900;font-size:clamp(13px,1.9vw,17px);margin-top:2px}
+.card svg{width:clamp(44px,7vw,64px);height:auto}
+.card .ic{font-size:clamp(30px,5vw,44px);line-height:1.2}
+.card .col{font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;background:var(--c,#ddd);margin:2px 0}
+.card .ef{font-size:clamp(11px,1.6vw,13px);line-height:1.3;margin-top:2px;font-weight:700}
+.card .nt{font-size:10.5px;color:#7a6a82;margin-top:auto;line-height:1.25;padding-top:3px}
+.endrow{display:flex;justify-content:center;padding:4px 0 2px}
+.card.sel{transform:translateY(-14px) scale(1.06);box-shadow:0 0 0 4px var(--gold),0 8px 0 rgba(0,0,0,.25);z-index:2}
+.confirm{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;color:#fff;padding:2px 6px;flex-wrap:wrap}
+.confirm .info{flex:1;min-width:180px;max-width:560px;font-size:14px;line-height:1.35;text-align:center}
+.confirm .btn{padding:8px 18px;font-size:16px;min-height:44px}
+.shake{animation:sk .25s}
+@keyframes sk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fx{position:fixed;z-index:21;pointer-events:none;font-size:56px;line-height:1;transform:translate(-50%,-50%)}
+
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(20,15,50,.7);display:flex;align-items:center;justify-content:center;padding:14px;z-index:10}
+.ov .panel{max-width:620px;width:100%;max-height:92vh;overflow:auto}
+.choice{display:block;width:100%;text-align:left;background:#fff;border:3px solid #e3d6f0;border-radius:14px;padding:12px 14px;margin:8px 0;font-size:17px;font-weight:700;min-height:48px}
+.choice.ok{background:#c8f5e1;border-color:#55b99c}
+.choice.bad{background:#ffd6de;border-color:#ff6f91}
+.exp{background:#fff0c9;border-radius:12px;padding:10px 12px;margin-top:8px;font-weight:700;line-height:1.5}
+.rewards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.codex{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:100%;text-align:left;color:var(--ink)}
+.codex .card{width:auto;min-height:0}
+.list{text-align:left;line-height:1.6;font-size:15px}
+.float{position:absolute;font-weight:900;font-size:28px;color:#fff;text-shadow:0 2px 0 #c0396a;animation:fl .8s forwards;pointer-events:none}
+@keyframes fl{from{transform:translateY(0);opacity:1}to{transform:translateY(-50px);opacity:0}}
+@media (max-height:640px){.card{min-height:130px}.card .nt{display:none}}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div id="app"></div>
+
+<script>
+/* ========= 데이터 ========= */
+const TIERS = [null,
+  {n:"적색",c:"var(--t1)"},{n:"주황색",c:"var(--t2)"},{n:"황색",c:"var(--t3)"},
+  {n:"황백색",c:"var(--t4)"},{n:"백색",c:"var(--t5)"},{n:"청백색",c:"var(--t6)"}];
+const BODY = [null,"#ff8a7a","#ffb774","#ffe27a","#fff3bd","#f6f6ff","#9fd4ff"];
+
+/* type: star(별 카드) / skill(기술 카드). dist: near(가까움)/far(멂) */
+const CARDS = {
+  antares:{n:"안타레스",type:"star",t:1,cost:0,dmg:3,dist:"far",note:"적색 별은 표면 온도가 낮은 편이에요. 멀리 있어서 빛이 늦게 도착해요."},
+  betel:{n:"베텔게우스",type:"star",t:1,cost:1,dmg:6,dist:"far",note:"적색 별 베텔게우스는 청백색 리겔보다 표면 온도가 낮아요."},
+  arctur:{n:"아르크투루스",type:"star",t:2,cost:1,dmg:6,dist:"near",note:"주황색 별은 황색인 태양보다 표면 온도가 낮아요."},
+  aldeb:{n:"알데바란",type:"star",t:2,cost:1,dmg:5,dist:"far",note:"주황색 별 알데바란. 색으로 표면 온도를 비교할 수 있어요."},
+  sun:{n:"태양",type:"star",t:3,cost:1,dmg:8,dist:"near",note:"태양은 황색 별이고 표면 온도는 약 6000 K이에요. 다른 별의 온도를 비교하는 기준이 돼요."},
+  capella:{n:"카펠라",type:"star",t:3,cost:2,dmg:12,dist:"far",note:"황색 별 카펠라는 태양과 비슷한 색이라 표면 온도도 비슷해요."},
+  procyon:{n:"프로키온",type:"star",t:4,cost:2,dmg:11,dist:"near",note:"황백색 별 프로키온은 태양보다 표면 온도가 높아요."},
+  canopus:{n:"카노푸스",type:"star",t:4,cost:2,dmg:9,dist:"far",note:"황백색 별 카노푸스. 멀리 있는 별은 연주 시차가 매우 작아요."},
+  sirius:{n:"시리우스",type:"star",t:5,cost:2,dmg:13,dist:"near",note:"백색 별 시리우스는 10 pc보다 가까워서 겉보기 등급이 절대 등급보다 작아요."},
+  vega:{n:"베가",type:"star",t:5,cost:3,dmg:17,dist:"near",note:"백색 별 베가. 표면 온도가 높을수록 청색에 가까워져요."},
+  spica:{n:"스피카",type:"star",t:6,cost:3,dmg:14,dist:"far",note:"청백색 별은 표면 온도가 아주 높아요."},
+  rigel:{n:"리겔",type:"star",t:6,cost:3,dmg:18,dist:"far",note:"청백색 별 리겔은 적색 별 베텔게우스보다 표면 온도가 높아요. 10 pc보다 멀어서 겉보기 등급이 절대 등급보다 커요."},
+
+  scope:{n:"관측 망원경",type:"skill",cost:1,ic:"🔭",ef:"방어 7",block:7,note:"망원경으로 별을 관측해 연주 시차 같은 자료를 얻어요."},
+  parallax:{n:"시차 측정",type:"skill",cost:1,ic:"👀",ef:"카드 2장 뽑기",draw:2,note:"물체가 가까울수록 시차가 커요. 별의 시차로 거리를 비교해요."},
+  sixmonth:{n:"6개월 후",type:"skill",cost:1,ic:"🌍",ef:"다음 턴 첫 별 카드 2배",sixmonth:true,note:"지구가 공전해서 6개월 뒤 반대편에서 보면 시차를 잴 수 있어요. 연주 시차는 그 시차의 절반이에요."},
+  tenpc:{n:"10 pc로 이동",type:"skill",cost:1,ic:"📏",ef:"도착 대기 중인 별이 즉시 도착 + 방어 4",tenpc:true,block:4,note:"절대 등급은 모든 별이 10 pc에 있다고 가정한 밝기예요."},
+  mag:{n:"등급 증폭",type:"skill",cost:2,ic:"✨",ef:"다음 별 카드 피해 2.5배",mag:true,note:"등급이 1 작아질 때마다 별은 약 2.5배 밝아져요. 1등급은 6등급보다 100배 밝아요."},
+  cool:{n:"냉각",type:"skill",cost:1,ic:"🧊",ef:"적의 다음 공격 절반",cool:true,note:"온도가 낮아지면 별의 색은 청색에서 적색 쪽으로 바뀌어요."},
+  heat:{n:"가열",type:"skill",cost:0,ic:"🔥",ef:"온도 연쇄 +1",heat:true,note:"뜨거운 색일수록 표면 온도가 높아요. 적색 → 주황 → 황 → 황백 → 백 → 청백 순서예요."}
+};
+const STARTER = ["antares","antares","betel","arctur","aldeb","sun","sun","scope","scope","parallax"];
+const REWARD_POOL = Object.keys(CARDS).filter(k=>!["antares"].includes(k));
+
+const ENEMIES = [
+  {n:"밝보이몬",hue:280,hp:28,say:"밝게 보이면 제일 밝은 별이야!",pat:[{t:"atk",v:5},{t:"atk",v:7},{t:"blk",v:6},{t:"atk",v:8}]},
+  {n:"숫자큰몬",hue:200,hp:34,say:"등급 숫자가 크면 더 밝지~",pat:[{t:"atk",v:6},{t:"blk",v:8},{t:"atk",v:9}]},
+  {n:"빨강뜨거몬",hue:340,hp:40,say:"빨간 별이 제일 뜨거워!",pat:[{t:"atk",v:7},{t:"atk",v:7},{t:"blk",v:8},{t:"atk",v:10}]},
+  {n:"모를지도몬",hue:260,hp:58,boss:true,say:"별의 비밀은 아무도 몰라!",pat:[{t:"atk",v:8},{t:"atk",v:11},{t:"blk",v:10},{t:"atk",v:14}]}
+];
+
+const QUIZ = [
+ {q:"1등급 별과 6등급 별 중 더 밝은 별은?",o:["1등급 별","6등급 별","똑같다"],a:0,e:"등급 숫자가 작을수록 밝아요. 1등급 별은 6등급 별보다 100배 밝아요."},
+ {q:"별의 등급이 1 차이 날 때 밝기는 약 몇 배 차이 날까?",o:["약 2.5배","약 10배","약 100배"],a:0,e:"1등급 차이마다 밝기는 약 2.5배 차이가 나요. 5등급 차이면 100배예요."},
+ {q:"밤하늘에서 눈에 가장 밝게 보이는 별은 실제로도 가장 밝은 별일까?",o:["항상 그렇다","아니다, 거리에 따라 다르게 보인다","아니다, 별은 모두 똑같이 밝다"],a:1,e:"별까지의 거리가 다르기 때문에 보이는 밝기만으로는 실제 밝기를 알 수 없어요. 그래서 절대 등급을 써요."},
+ {q:"절대 등급은 별이 지구로부터 얼마의 거리에 있다고 가정했을 때의 밝기일까?",o:["1 pc","10 pc","100 pc"],a:1,e:"모든 별이 10 pc의 거리에 있다고 가정했을 때의 밝기로 정한 등급이 절대 등급이에요."},
+ {q:"어떤 별의 겉보기 등급이 절대 등급보다 작다. 이 별은 10 pc보다?",o:["더 가까이 있다","더 멀리 있다","정확히 10 pc다"],a:0,e:"10 pc보다 가까운 별은 겉보기 등급이 절대 등급보다 작아요. 시리우스가 그 예예요."},
+ {q:"지구에서 멀리 있는 별일수록 연주 시차는?",o:["커진다","작아진다","변하지 않는다"],a:1,e:"멀리 있는 별일수록 연주 시차가 작아요. 아주 멀면 측정하기도 어려워요."},
+ {q:"연주 시차는 별을 6개월 간격으로 관측해 얻은 시차의 몇 분의 몇일까?",o:["2배","같다","절반(1/2)"],a:2,e:"연주 시차는 6개월 간격으로 잰 시차의 절반이에요."},
+ {q:"청색 별과 적색 별 중 표면 온도가 더 높은 별은?",o:["청색 별","적색 별","같다"],a:0,e:"표면 온도가 높을수록 청색, 낮을수록 적색을 띠어요. 빨간색이 더 뜨거운 게 아니에요!"},
+ {q:"태양은 무슨 색 별이고, 표면 온도는 약 얼마일까?",o:["적색, 약 3000 K","황색, 약 6000 K","청색, 약 30000 K"],a:1,e:"태양은 황색 별이고 표면 온도는 약 6000 K이에요."},
+ {q:"1 pc은 약 몇 광년일까?",o:["약 1 광년","약 3.26 광년","약 10 광년"],a:1,e:"연주 시차가 1″인 별까지의 거리가 1 pc이고, 약 3.26 광년이에요."},
+ {q:"광년은 무엇을 나타내는 단위일까?",o:["시간","거리","밝기"],a:1,e:"1 광년은 빛이 1년 동안 이동하는 거리예요. 시간 단위가 아니에요."},
+ {q:"오리온자리의 베텔게우스(적색)와 리겔(청백색) 중 표면 온도가 더 높은 별은?",o:["베텔게우스","리겔","같다"],a:1,e:"청백색인 리겔이 적색인 베텔게우스보다 표면 온도가 높아요."},
+ {q:"100 pc에 있는 별의 겉보기 등급이 6등급이다. 이 별의 절대 등급은?",o:["1등급","6등급","11등급"],a:0,e:"10 pc로 옮기면 거리가 10배 줄어 밝기가 100배 밝아져요. 6등급보다 100배 밝은 별은 1등급이에요."},
+ {q:"연주 시차를 이용해 별까지의 거리를 구하기 가장 알맞은 별은?",o:["지구에서 가까운 별","아주 멀리 있는 별","거리와 상관없다"],a:0,e:"멀리 있는 별은 연주 시차가 너무 작아 측정하기 어려워서, 가까운 별의 거리에 이용해요."}
+];
+
+/* ========= 그림 ========= */
+function starSVG(t){
+  const f = BODY[t];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+  <polygon points="50,2 55,14 68,14 58,22 62,35 50,27 38,35 42,22 32,14 45,14" fill="#ffe27a" stroke="#6b4d3a" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="50" cy="64" rx="36" ry="30" fill="${f}" stroke="#6b4d3a" stroke-width="3"/>
+  <circle cx="37" cy="62" r="3.6" fill="#4a3b52"/><circle cx="63" cy="62" r="3.6" fill="#4a3b52"/>
+  <ellipse cx="29" cy="71" rx="6" ry="3.5" fill="#ff9ec0" opacity=".7"/><ellipse cx="71" cy="71" rx="6" ry="3.5" fill="#ff9ec0" opacity=".7"/>
+  <path d="M45 70 q5 5 10 0" stroke="#4a3b52" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+function monsterSVG(hue,boss){
+  const f=`hsl(${hue} 55% 78%)`, d=`hsl(${hue} 35% 40%)`;
+  return `<svg viewBox="0 0 120 120" aria-hidden="true">
+  ${boss?`<polygon points="35,24 42,6 55,20 60,2 65,20 78,6 85,24" fill="#ffd86b" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`:''}
+  <path d="M18 100 Q10 40 60 32 Q110 40 102 100 L90 92 L78 102 L66 92 L54 102 L42 92 L30 102 Z" fill="${f}" stroke="${d}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M38 56 l14 5 M82 56 l-14 5" stroke="${d}" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="45" cy="68" r="4.5" fill="${d}"/><circle cx="75" cy="68" r="4.5" fill="${d}"/>
+  <path d="M48 84 q4 -5 8 0 q4 -5 8 0 q4 -5 8 0" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* ========= 상태 ========= */
+const $app = document.getElementById("app");
+let G = null;   // 한 판 진행 상태
+let B = null;   // 현재 전투 상태
+
+function loadCodex(){try{return JSON.parse(localStorage.getItem("byeolCodex")||"[]")}catch(e){return[]}}
+function saveCodex(ids){try{localStorage.setItem("byeolCodex",JSON.stringify([...new Set([...loadCodex(),...ids])]))}catch(e){}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ========= 카드 그리기 ========= */
+function cardHTML(id,opts={}){
+  const c=CARDS[id];
+  const col = c.type==="star"?TIERS[c.t].c:"#cdbfe8";
+  const art = c.type==="star"?starSVG(c.t):`<div class="ic">${c.ic}</div>`;
+  const tag = c.type==="star"?`<div class="col">${TIERS[c.t].n} · ${c.dist==="near"?"가까움":"멂"}</div>`:`<div class="col">기술</div>`;
+  const ef = c.type==="star"?(c.dist==="near"?`피해 ${c.dmg}`:`피해 ${c.dmg}×1.5<br>(다음 턴 도착)`):c.ef;
+  return `<div class="card ${opts.no?'no':''} ${opts.sel?'sel':''}" style="--c:${col}" ${opts.attr||''}>
+    <div class="cost">${c.cost}</div><div class="nm">${c.n}</div>${art}${tag}
+    <div class="ef">${ef}</div>${opts.note===false?'':`<div class="nt">${c.note}</div>`}</div>`;
+}
+
+/* ========= 화면: 타이틀 ========= */
+function showTitle(){
+  const seen = loadCodex().length, total = Object.keys(CARDS).length;
+  $app.innerHTML = `<div class="center">
+    <div style="width:120px">${starSVG(3)}</div>
+    <h1>별별 덱빌딩</h1>
+    <div class="tag">중2 과학 · 별과 우주 · 별</div>
+    <div class="panel list" style="color:var(--ink);max-width:560px">
+      <b>🎯 목표</b> 별 친구들 카드로 덱을 만들어 <b>오개념 몬스터</b> 3마리와 보스를 물리쳐요!<br>
+      <b>🃏 카드</b> 한 턴에 에너지 3. 카드를 눌러 사용해요.<br>
+      <b>🔥 온도 사다리</b> 한 턴에 <b>적 → 주황 → 황 → 황백 → 백 → 청백</b> 순으로 낮은 온도에서 높은 온도로 이어 내면 연쇄 보너스!<br>
+      <b>⏳ 먼 별</b> 멀리 있는 별은 빛이 늦게 도착해서 다음 턴에 1.5배로 들어가요.<br>
+      <b>❓ 보스전</b> 보스는 퀴즈를 맞혀야 방어막이 사라져요.
+    </div>
+    <button class="btn" id="go">게임 시작</button>
+    <button class="btn sub" id="cx">별 도감 (${seen}/${total})</button>
+  </div>`;
+  document.getElementById("go").onclick=startRun;
+  document.getElementById("cx").onclick=showCodex;
+}
+
+function showCodex(){
+  const seen=loadCodex();
+  const cards=Object.keys(CARDS).map(id=>seen.includes(id)?cardHTML(id):
+    `<div class="card" style="--c:#bbb;justify-content:center"><div class="ic">❔</div><div class="nm">???</div></div>`).join("");
+  $app.innerHTML=`<div class="center" style="justify-content:flex-start">
+    <h2>별 도감 (${seen.length}/${Object.keys(CARDS).length})</h2>
+    <div class="codex">${cards}</div>
+    <button class="btn" id="bk">돌아가기</button></div>`;
+  document.getElementById("bk").onclick=showTitle;
+}
+
+/* ========= 한 판 시작 ========= */
+function startRun(){
+  G={hp:50,maxHp:50,deck:[...STARTER],stage:0,used:new Set()};
+  saveCodex(G.deck);
+  startBattle();
+}
+
+function startBattle(){
+  const e=JSON.parse(JSON.stringify(ENEMIES[G.stage]));
+  B={e:e,eHp:e.hp,eBlock:0,eIdx:0,eWeak:false,
+     draw:shuffle([...G.deck]),disc:[],hand:[],energy:3,block:0,
+     pending:[],chain:0,lastTier:0,magFlag:false,sixFlag:false,sixNext:false,
+     shielded:false,over:false,log:"별 친구들, 출동!",turn:0};
+  startPlayerTurn();
+}
+
+function drawCards(n){
+  for(let i=0;i<n;i++){
+    if(!B.draw.length){B.draw=shuffle(B.disc);B.disc=[]}
+    if(!B.draw.length)return;
+    B.hand.push(B.draw.pop());
+  }
+}
+
+function startPlayerTurn(){
+  B.turn++; B.energy=3; B.block=0; B.chain=0; B.lastTier=0; B.magFlag=false;
+  B.sixFlag=B.sixNext; B.sixNext=false;
+  B.hit=false;B.sel=null;B.busy=false;
+  const proceed=(correct)=>{
+    B.shielded = B.e.boss && !correct;
+    drawCards(5);
+    // 먼 별의 빛 도착
+    if(B.pending.length){
+      const total=B.pending.reduce((a,b)=>a+b,0); B.pending=[];
+      B.busy=true; B.log="✨ 먼 별의 빛이 도착해요!"; render();
+      flyOrb(()=>{B.busy=false;dealToEnemy(total,"✨ 먼 별의 빛이 도착!");render()});
+      return;
+    }
+    render();
+  };
+  if(B.e.boss) showQuiz(proceed); else proceed(true);
+}
+
+/* ========= 전투 로직 ========= */
+function dealToEnemy(amount,msg){
+  let d=amount;
+  if(B.shielded) d=Math.round(d/2);
+  const absorbed=Math.min(B.eBlock,d); B.eBlock-=absorbed; d-=absorbed;
+  B.eHp=Math.max(0,B.eHp-d);
+  B.log=`${msg||""} 피해 ${d}${B.shielded?" (오개념 방어막으로 절반)":""}${absorbed?` · 방어 ${absorbed} 흡수`:""}`;
+  B.hit=true;B.floatDmg=d;
+  if(B.eHp<=0)winBattle();
+}
+
+/* 카드 선택 → 확인 → 날아가는 연출 → 효과 적용 */
+function selectCard(i){
+  if(B.over||B.busy)return;
+  const c=CARDS[B.hand[i]];
+  if(c.cost>B.energy){
+    const el=document.querySelector(`.hand .card[data-i="${i}"]`);
+    if(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
+    B.sel=null;B.log="에너지가 부족해요!";const l=document.querySelector(".log");if(l)l.textContent=B.log;return;
+  }
+  if(B.sel===i){playCard(i);return}
+  B.sel=i;
+  render();
+}
+function playCard(i){
+  if(B.over||B.busy)return;
+  const c=CARDS[B.hand[i]];
+  if(c.cost>B.energy)return;
+  B.sel=null;B.busy=true;
+  const mode=c.type==="star"?(c.dist==="near"?"hit":"away"):"skill";
+  flyCard(i,mode,()=>{B.busy=false;if(mode==="hit")burst("💥");applyCard(i)});
+}
+function enemyCenter(){
+  const t=document.querySelector(".enemyBox svg").getBoundingClientRect();
+  return {x:t.left+t.width/2,y:t.top+t.height/2,t:t};
+}
+function flyCard(i,mode,cb){
+  const el=document.querySelector(`.hand .card[data-i="${i}"]`);
+  if(!el||!el.animate){cb();return}
+  const r=el.getBoundingClientRect(),cl=el.cloneNode(true);
+  cl.classList.remove("sel");
+  Object.assign(cl.style,{position:"fixed",left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",margin:"0",zIndex:20,pointerEvents:"none",transition:"none"});
+  document.body.appendChild(cl);el.style.visibility="hidden";
+  let tx=0,ty=-60,sc=1.1,dur=260,rot=0,op=0;
+  if(mode==="hit"){const c=enemyCenter();tx=c.x-(r.left+r.width/2);ty=c.y-(r.top+r.height/2);sc=.3;dur=420;rot=360;op=1}
+  else if(mode==="away"){tx=r.width;ty=-(r.top+r.height);sc=.3;dur=520;op=1}
+  const a=cl.animate([{transform:"translate(0,0) scale(1.06) rotate(0deg)",opacity:1},
+    {transform:`translate(${tx}px,${ty}px) scale(${sc}) rotate(${rot}deg)`,opacity:op}],
+    {duration:dur,easing:"cubic-bezier(.45,0,.85,.55)",fill:"forwards"});
+  let done=false;
+  const fin=()=>{if(done)return;done=true;cl.remove();cb()};
+  a.onfinish=fin;setTimeout(fin,dur+200);   // 애니메이션이 멈춰도 게임이 막히지 않게 하는 안전장치
+}
+function burst(sym){
+  const c=enemyCenter(),d=document.createElement("div");
+  d.className="fx";d.textContent=sym;d.style.left=c.x+"px";d.style.top=c.y+"px";
+  document.body.appendChild(d);
+  if(d.animate){d.animate([{transform:"translate(-50%,-50%) scale(.4)",opacity:1},{transform:"translate(-50%,-50%) scale(1.6)",opacity:0}],{duration:380,easing:"ease-out"}).onfinish=()=>d.remove()}
+  else setTimeout(()=>d.remove(),380);
+}
+function flyOrb(cb){
+  const c=enemyCenter(),d=document.createElement("div");
+  d.className="fx";d.textContent="✨";d.style.left=c.x+"px";d.style.top="-20px";
+  document.body.appendChild(d);
+  if(!d.animate){d.remove();cb();return}
+  let done=false;
+  const fin=()=>{if(done)return;done=true;d.remove();burst("💥");cb()};
+  d.animate([{top:"-20px",opacity:1,transform:"translate(-50%,-50%) scale(.8)"},{top:c.y+"px",opacity:1,transform:"translate(-50%,-50%) scale(1.3)"}],
+    {duration:450,easing:"cubic-bezier(.45,0,.85,.55)",fill:"forwards"}).onfinish=fin;
+  setTimeout(fin,650);
+}
+function applyCard(i){
+  if(B.over)return;
+  const id=B.hand[i], c=CARDS[id];
+  if(c.cost>B.energy)return;
+  B.energy-=c.cost; B.hand.splice(i,1); B.disc.push(id); G.used.add(id);
+  if(c.type==="star"){
+    if(B.lastTier>0 && c.t>B.lastTier) B.chain++; else if(B.lastTier>0) B.chain=0;
+    B.lastTier=c.t;
+    let d=c.dmg+B.chain*2;
+    if(B.magFlag){d=Math.round(d*2.5);B.magFlag=false}
+    if(B.sixFlag){d*=2;B.sixFlag=false}
+    const chainTxt=B.chain>0?` 🔗연쇄 ${B.chain} (+${B.chain*2})`:"";
+    if(c.dist==="near"){dealToEnemy(d,`${c.n}!${chainTxt}`)}
+    else{B.pending.push(Math.round(d*1.5));B.log=`${c.n}의 빛이 출발! 다음 턴에 도착해요.${chainTxt}`}
+  }else{
+    let m=`${c.n}!`;
+    if(c.block){B.block+=c.block;m+=` 방어 +${c.block}`}
+    if(c.draw){drawCards(c.draw);m+=` 카드 ${c.draw}장`}
+    if(c.sixmonth){B.sixNext=true;m+=" 다음 턴 첫 별 카드 2배"}
+    let didTen=false;
+    if(c.tenpc&&B.pending.length){didTen=true;const t=B.pending.reduce((a,b)=>a+b,0);B.pending=[];dealToEnemy(t,"📏 10 pc로 이동!")}
+    else if(c.tenpc){m+=" (도착 대기 중인 별이 없어요)"}
+    if(c.mag){B.magFlag=true;m+=" 다음 별 카드 2.5배"}
+    if(c.cool){B.eWeak=true;m+=" 적의 다음 공격 절반"}
+    if(c.heat){B.chain++;m+=` 🔗연쇄 ${B.chain}`}
+    if(!(c.tenpc&&didTen))B.log=m;
+  }
+  if(!B.over)render();
+}
+
+function endTurn(){
+  if(B.over||B.busy)return;
+  B.sel=null;
+  B.disc.push(...B.hand);B.hand=[];
+  const it=B.e.pat[B.eIdx%B.e.pat.length];
+  B.eBlock=0;
+  if(it.t==="blk"){B.eBlock=it.v;B.log=`${B.e.n}이(가) 방어막 ${it.v}을 만들었어요.`}
+  else{
+    let d=B.eWeak?Math.round(it.v/2):it.v; B.eWeak=false;
+    const ab=Math.min(B.block,d);d-=ab;
+    G.hp=Math.max(0,G.hp-d);
+    B.log=`${B.e.n}의 공격! 피해 ${d}${ab?` (방어 ${ab} 막음)`:""}`;
+  }
+  B.eIdx++;
+  if(G.hp<=0){loseRun();return}
+  startPlayerTurn();
+}
+
+function winBattle(){
+  B.over=true;
+  render();
+  setTimeout(()=>{
+    if(B.e.boss){showVictory();return}
+    G.hp=Math.min(G.maxHp,G.hp+10);
+    showReward();
+  },600);
+}
+
+/* ========= 화면: 전투 ========= */
+function intentText(){
+  const it=B.e.pat[B.eIdx%B.e.pat.length];
+  if(it.t==="blk")return`🛡️ 방어막 ${it.v}`;
+  const v=B.eWeak?Math.round(it.v/2):it.v;
+  return`⚔️ 공격 ${v}${B.eWeak?" (냉각)":""}`;
+}
+function render(){
+  const e=B.e;
+  const orbs=[0,1,2].map(i=>`<span class="orb ${i<B.energy?'':'off'}">⭐</span>`).join("");
+  const pend=B.pending.length?`<span class="chip">⏳ 도착 예정 ${B.pending.reduce((a,b)=>a+b,0)}</span>`:"";
+  const chain=B.chain>0?`<span class="chip">🔗 연쇄 ${B.chain}</span>`:"";
+  const flags=(B.magFlag?`<span class="chip">✨ 2.5배 준비</span>`:"")+(B.sixFlag?`<span class="chip">🌍 2배 준비</span>`:"");
+  const shield=B.shielded?`<span class="chip warn">🛡️ 오개념 방어막 (피해 절반)</span>`:(e.boss?`<span class="chip">✅ 방어막 해제</span>`:"");
+  const hand=B.hand.map((id,i)=>cardHTML(id,{no:CARDS[id].cost>B.energy,sel:B.sel===i,attr:`data-i="${i}"`})).join("");
+  const sc=B.sel!=null?CARDS[B.hand[B.sel]]:null;
+  const confirm=sc?`<div class="info"><b>${sc.n}</b> — 카드를 한 번 더 누르면 사용해요<br>${sc.note}</div>
+      <button class="btn" id="use">✅ 사용</button><button class="btn sub" id="cancel">취소</button>`
+    :`<div class="info">${B.busy?"":"카드를 눌러 선택하세요"}</div>`;
+  const flt=B.floatDmg?`<div class="float" style="left:50%;top:40%">-${B.floatDmg}</div>`:"";
+  B.floatDmg=0;
+  $app.innerHTML=`
+  <div class="top"><span>🌌 ${G.stage+1} / ${ENEMIES.length} 단계</span><span>덱 ${B.draw.length} · 버림 ${B.disc.length}</span></div>
+  <div class="enemyArea"><div class="enemyBox ${B.hit?'hit':''}">
+    <div class="bubble">${e.say}</div><br>
+    ${monsterSVG(e.hue,e.boss)}
+    <div style="font-weight:900;margin:2px 0">${e.n}</div>
+    <div class="bar"><i style="width:${B.eHp/e.hp*100}%"></i><span>${B.eHp} / ${e.hp}</span></div>
+    <div class="intent">${B.over?"💥 쓰러졌어요!":"다음 행동: "+intentText()}</div>
+    <div class="chips">${B.eBlock?`<span class="chip">🛡️ 방어 ${B.eBlock}</span>`:""}${shield}</div>
+    ${flt}
+  </div></div>
+  <div class="log">${B.log}</div>
+  <div class="mid">
+    <div class="me"><div class="bar me" style="min-width:180px"><i style="width:${G.hp/G.maxHp*100}%"></i><span>내 별빛 ${G.hp} / ${G.maxHp}</span></div>
+      ${B.block?`<span class="chip">🛡️ 방어 ${B.block}</span>`:""}</div>
+    <div class="energy">에너지 ${orbs}</div>
+    <div class="chips">${chain}${pend}${flags}</div>
+  </div>
+  <div class="confirm">${confirm}</div>
+  <div class="hand">${hand}</div>
+  <div class="endrow"><button class="btn mint" id="end" ${B.over||B.busy?"disabled":""}>턴 끝내기</button></div>`;
+  document.querySelectorAll(".hand .card").forEach(el=>el.onclick=()=>selectCard(+el.dataset.i));
+  const u=document.getElementById("use");if(u){u.onclick=()=>playCard(B.sel);document.getElementById("cancel").onclick=()=>{B.sel=null;render()}}
+  document.getElementById("end").onclick=endTurn;
+  B.hit=false;
+}
+
+/* ========= 퀴즈 ========= */
+let quizBag=[];
+function nextQuiz(){if(!quizBag.length)quizBag=shuffle([...QUIZ.keys()]);return QUIZ[quizBag.pop()]}
+function showQuiz(done){
+  const q=nextQuiz();
+  const order=shuffle(q.o.map((t,i)=>({t,i})));
+  const ov=document.createElement("div");ov.className="ov";
+  ov.innerHTML=`<div class="panel"><div class="tag" style="background:#ffd6de;color:#a02a52">👾 오개념 방어막! 정답을 맞혀 깨뜨리자</div>
+    <h2 style="margin:10px 0">${q.q}</h2><div id="ch"></div><div id="rs"></div></div>`;
+  document.body.appendChild(ov);
+  const ch=ov.querySelector("#ch"),rs=ov.querySelector("#rs");
+  order.forEach(o=>{
+    const b=document.createElement("button");b.className="choice";b.textContent=o.t;
+    b.onclick=()=>{
+      const ok=o.i===q.a;
+      [...ch.children].forEach((x,k)=>{x.disabled=true;if(order[k].i===q.a)x.classList.add("ok")});
+      if(!ok)b.classList.add("bad");
+      rs.innerHTML=`<div class="exp">${ok?"⭕ 정답! 방어막이 사라졌어요.":"❌ 아쉬워요! 방어막이 남아 이번 턴 피해가 절반이에요."}<br>${q.e}</div>
+        <div style="text-align:center;margin-top:12px"><button class="btn" id="nx">전투 계속</button></div>`;
+      rs.querySelector("#nx").onclick=()=>{ov.remove();done(ok)};
+    };
+    ch.appendChild(b);
+  });
+}
+
+/* ========= 보상 / 끝 ========= */
+function showReward(){
+  const picks=shuffle([...REWARD_POOL]).slice(0,3);
+  saveCodex(picks);
+  $app.innerHTML=`<div class="center">
+    <h2>🎉 ${B.e.n} 퇴치 성공!</h2>
+    <div class="tag">별빛 +10 회복 · 덱에 넣을 카드 1장을 골라요</div>
+    <div class="rewards">${picks.map(id=>cardHTML(id,{attr:`data-id="${id}"`})).join("")}</div>
+    <button class="btn sub" id="skip">고르지 않고 넘어가기</button></div>`;
+  const next=()=>{G.stage++;startBattle()};
+  document.querySelectorAll(".rewards .card").forEach(el=>el.onclick=()=>{G.deck.push(el.dataset.id);next()});
+  document.getElementById("skip").onclick=next;
+}
+
+function showVictory(){
+  const ids=[...new Set(G.deck)];
+  saveCodex(ids);
+  const notes=[...G.used].map(id=>`<li><b>${CARDS[id].n}</b> — ${CARDS[id].note}</li>`).join("");
+  $app.innerHTML=`<div class="center" style="justify-content:flex-start">
+    <div style="width:110px">${starSVG(6)}</div><h1>🏆 클리어!</h1>
+    <div class="panel list" style="color:var(--ink);max-width:640px;width:100%"><b>오늘 사용한 카드로 복습해요</b><ul style="padding-left:20px;margin:6px 0">${notes}</ul></div>
+    <button class="btn" id="re">다시 도전</button><button class="btn sub" id="tt">처음으로</button></div>`;
+  document.getElementById("re").onclick=startRun;
+  document.getElementById("tt").onclick=showTitle;
+}
+
+function loseRun(){
+  B.over=true;
+  $app.innerHTML=`<div class="center">
+    <div style="width:110px;opacity:.7">${starSVG(1)}</div><h2>별빛이 꺼졌어요… 😢</h2>
+    <div class="tag">${G.stage+1}단계 · ${B.e.n}에게 졌어요</div>
+    <div class="panel list" style="color:var(--ink);max-width:520px">힌트: <b>낮은 온도 → 높은 온도</b> 순서로 카드를 내면 연쇄 보너스가 붙어요. 먼 별은 다음 턴에 1.5배로 도착하니 일찍 내 두세요!</div>
+    <button class="btn" id="re">다시 도전</button><button class="btn sub" id="tt">처음으로</button></div>`;
+  document.getElementById("re").onclick=startRun;
+  document.getElementById("tt").onclick=showTitle;
+}
+
+showTitle();
+</script>
+</body>
+</html>
